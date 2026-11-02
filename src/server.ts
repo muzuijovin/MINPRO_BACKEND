@@ -28,6 +28,7 @@ import cookieParser from "cookie-parser";
 import { EventsRoute } from "./features/events/events.route";
 import { CategoriesRoute } from "./features/categories/categories.route";
 import { VoucherRoute } from "./features/eventVoucher/voucher.route";
+import { TransactionsRoute } from "./features/transactions/transactions.route";
 
 const PORT: number = parseInt(process.env.PORT!);
 const API_PREFIX: string = process.env.API_PREFIX!;
@@ -73,6 +74,7 @@ app.use(`${API_PREFIX}/points`, PointsRoute);
 app.use(`${API_PREFIX}/events`, EventsRoute);
 app.use(`${API_PREFIX}/categories`, CategoriesRoute);
 app.use(`${API_PREFIX}/vouchers`, VoucherRoute);
+app.use(`${API_PREFIX}/transactions`, TransactionsRoute);
 
 // ==========================================
 // GLOBAL ERROR HANDLING
