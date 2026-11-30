@@ -95,14 +95,14 @@ model OrganizerProfiles {
   users  Users  @relation(fields: [userId], references: [id])
 
   // Biodata EO dan penanggung jawab
-  organizationName      String                  @db.VarChar(150)
-  fullName              String                  @db.VarChar(100)
+  organizationName      String?                  @db.VarChar(150)
+  fullName              String?                  @db.VarChar(100)
   nik                   String                  @unique @db.VarChar(16)
   nib                   String                  @unique @db.VarChar(13)
   npwp                  String?                 @unique @db.VarChar(25)
-  phoneNumber           String                  @db.VarChar(20)
-  businessAddress       String                  @db.VarChar(500)
-  logoUrl               String                  @db.VarChar(500)
+  phoneNumber           String?                  @db.VarChar(20)
+  businessAddress       String?                  @db.VarChar(500)
+  logoUrl               String?                  @db.VarChar(500)
   events                Events[]
   organizerBankAccounts OrganizerBankAccounts[]
 

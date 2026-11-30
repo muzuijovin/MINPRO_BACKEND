@@ -14,26 +14,29 @@ export class ReviewsServices {
       },
     });
 
-    if (!findEventById) throw new AppError(404, "Event not found");
+    if (!findEventById) throw new AppError(404, 'Event not found');
 
     // review cuma boleh setelah event selesai (kalau endsAt kosong pakai startsAt)
     const eventFinishedAt = findEventById.endsAt ?? findEventById.startsAt;
 
     if (!eventFinishedAt || eventFinishedAt > now)
-      throw new AppError(400, "You can only review an event after it has finished");
+      throw new AppError(
+        400,
+        'You can only review an event after it has finished',
+      );
 
     // dianggap hadir kalau customer punya transaksi PAID di event ini
     const findPaidTransaction = await prisma.transactions.findFirst({
       where: {
         customerId,
         eventId: body.eventId,
-        status: "PAID",
+        status: 'PAID',
         deletedAt: null,
       },
     });
 
     if (!findPaidTransaction)
-      throw new AppError(403, "You can only review an event you have attended");
+      throw new AppError(403, 'You can only review an event you have attended');
 
     // 1 customer cuma boleh kasih 1 review per event
     const findExistingReview = await prisma.reviews.findFirst({
@@ -44,7 +47,8 @@ export class ReviewsServices {
       },
     });
 
-    if (findExistingReview) throw new AppError(409, "You have already reviewed this event");
+    if (findExistingReview)
+      throw new AppError(409, 'You have already reviewed this event');
 
     return await prisma.reviews.create({
       data: {
@@ -86,7 +90,7 @@ export class ReviewsServices {
           },
         },
         orderBy: {
-          createdAt: "desc",
+          createdAt: 'desc',
         },
       }),
       prisma.reviews.count({ where }),
@@ -99,7 +103,8 @@ export class ReviewsServices {
     const totalPage = Math.ceil(totalReviews / query.limit);
 
     // dibulatkan 1 angka di belakang koma, misal 4.3
-    const averageRating = Math.round((ratingSummary._avg.rating ?? 0) * 10) / 10;
+    const averageRating =
+      Math.round((ratingSummary._avg.rating ?? 0) * 10) / 10;
 
     return {
       page: query?.page,

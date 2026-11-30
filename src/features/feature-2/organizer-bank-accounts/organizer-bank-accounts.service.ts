@@ -1,9 +1,9 @@
-import { prisma } from '../../config/prisma-client.config';
-import { AppError } from '../../errors/app.error';
+import { prisma } from '../../../config/prisma-client.config';
+import { AppError } from '../../../errors/app.error';
 import {
   CreateOrganizerBankAccountInput,
   PatchOrganizerBankAccountInput,
-} from '../../validators/organizer-bank-accounts.validator';
+} from '../../../validators/organizer-bank-accounts.validator';
 
 export class OrganizerBankAccountsService {
   // FEATURE 2 - NOMOR 2: Tambah rekening bank EO

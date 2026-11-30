@@ -1,39 +1,39 @@
 
-import "dotenv/config";
-import express from "express";
-import cors from "cors";
-import { corsOptions } from "./config/cors.config";
-import { errorMiddleware } from "./middleware/error.middleware";
+import 'dotenv/config';
+import express from 'express';
+import cors from 'cors';
+import { corsOptions } from './config/cors.config';
+import { errorMiddleware } from './middleware/error.middleware';
 
 // ==========================================
 // GLENN - FEATURE 2 NOMOR 1
 // Authentication & Access
 // ==========================================
-import { AuthsRoute } from "./features/auths/auths.route";
+import { AuthsRoute } from './features/feature-2/auths/auths.route';
 
 // ==========================================
 // GLENN - FEATURE 2 NOMOR 2
 // Customer & EO Profile
 // ==========================================
-import { ProfilesRoute } from "./features/profiles/profiles.route";
-import { PointsRoute } from "./features/feature-2/points/points.route";
-import { OrganizerBankAccountsRoute } from "./features/organizer-bank-accounts/organizer-bank-accounts.route";
-import { OrganizerDashboardRoute } from "./features/organizer-dashboard/organizer-dashboard.route";
-import cookieParser from "cookie-parser";
+import { ProfilesRoute } from './features/feature-2/profiles/profiles.route';
+import { PointsRoute } from './features/feature-2/points/points.route';
+import { CouponsRoute } from './features/feature-2/coupons/coupons.route';
+import { OrganizerBankAccountsRoute } from './features/feature-2/organizer-bank-accounts/organizer-bank-accounts.route';
+import { OrganizerDashboardRoute } from './features/feature-2/organizer-dashboard/organizer-dashboard.route';
+import cookieParser from 'cookie-parser';
 
-// ==========================================
+// ========================================
 // JOVIN - FEATURE 1
 // Events, Categories & Event Vouchers
-// ==========================================
+// ========================================
 import { EventsRoute } from "./features/events/events.route";
 import { CategoriesRoute } from "./features/categories/categories.route";
 import { VoucherRoute } from "./features/eventVoucher/voucher.route";
-import { TransactionsRoute } from "./features/transactions/transactions.route";
 
-// ==========================================
+// ========================================
 // JOVIN - FEATURE 1
 // Transactions, Payment Proofs, Reviews & Notifications
-// ==========================================
+// ========================================
 import { BankAccountsRoute } from "./features/bankAccounts/bankAccounts.route";
 import { TransactionsRoute } from "./features/transactions/transactions.route";
 import { PaymentProofsRoute } from "./features/paymentProofs/paymentProofs.route";
@@ -79,19 +79,21 @@ app.use(`${API_PREFIX}/organizer-dashboard`, OrganizerDashboardRoute);
 // ==========================================
 app.use(`${API_PREFIX}/points`, PointsRoute);
 
-// ==========================================
+// FEATURE 2 - NOMOR 1: System Reward Coupons
+app.use(`${API_PREFIX}/coupons`, CouponsRoute);
+
+// ========================================
 // JOVIN - FEATURE 1
 // Events, Categories & Event Voucher Routes
-// ==========================================
+// ========================================
 app.use(`${API_PREFIX}/events`, EventsRoute);
 app.use(`${API_PREFIX}/categories`, CategoriesRoute);
 app.use(`${API_PREFIX}/vouchers`, VoucherRoute);
-app.use(`${API_PREFIX}/transactions`, TransactionsRoute);
 
-// ==========================================
+// ========================================
 // JOVIN - FEATURE 1
 // Transactions, Payment Proofs, Reviews & Notifications Routes
-// ==========================================
+// ========================================
 app.use(`${API_PREFIX}/transactions`, TransactionsRoute);
 app.use(`${API_PREFIX}/bank-accounts`, BankAccountsRoute);
 app.use(`${API_PREFIX}/payment-proofs`, PaymentProofsRoute);
@@ -106,7 +108,7 @@ app.use(`${API_PREFIX}/notifications`, NotificationsRoute);
 app.use(errorMiddleware);
 
 // Start server only in development
-if (process.env.NODE_ENV === "development") {
+if (process.env.NODE_ENV === 'development') {
   app.listen(PORT, () => {
     console.log(`Application Running On Port ${PORT}`);
   });

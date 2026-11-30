@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { ProfilesController } from './profiles.controller';
-import { authenticate, authorize } from '../../middleware/auths.middleware';
-import { uploadMiddleware } from '../../middleware/upload.middleware';
+import { authenticate, authorize } from '../../../middleware/auths.middleware';
+import { uploadMiddleware } from '../../../middleware/upload.middleware';
 
 export const ProfilesRoute = Router();
 

@@ -1,10 +1,9 @@
-
 import { Request, Response } from 'express';
 import {
   createOrganizerBankAccountSchema,
   patchOrganizerBankAccountSchema,
-} from '../../validators/organizer-bank-accounts.validator';
-import { validate } from '../../validators/validate';
+} from '../../../validators/organizer-bank-accounts.validator';
+import { validate } from '../../../validators/validate';
 import { OrganizerBankAccountsService } from './organizer-bank-accounts.service';
 
 export class OrganizerBankAccountsController {
@@ -19,7 +18,7 @@ export class OrganizerBankAccountsController {
     });
 
     // Panggil Service untuk menambahkan rekening
-    const createdBankAccount  =
+    const createdBankAccount =
       await OrganizerBankAccountsService.createOrganizerBankAccount(id, {
         body,
       });
@@ -61,7 +60,7 @@ export class OrganizerBankAccountsController {
     });
 
     // Panggil Service untuk memperbarui rekening
-    const updatedBankAccount  =
+    const updatedBankAccount =
       await OrganizerBankAccountsService.patchOrganizerBankAccount(
         id,
         bankAccountId,
@@ -84,7 +83,7 @@ export class OrganizerBankAccountsController {
     const bankAccountId = req.params.id as string;
 
     // Panggil Service untuk soft delete rekening
-    const  deletedBankAccount  =
+    const deletedBankAccount =
       await OrganizerBankAccountsService.deleteOrganizerBankAccount(
         id,
         bankAccountId,

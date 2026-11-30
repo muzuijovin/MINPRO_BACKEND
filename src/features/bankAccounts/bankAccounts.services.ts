@@ -4,10 +4,13 @@ import {
   BankAccountsCreateSchema,
   BankAccountsGetByEventSchema,
   BankAccountsUpdatedSchema,
-} from "../../validatiors/bankAccounts.validator";
+} from '../../validatiors/bankAccounts.validator';
 
 export class BankAccountsServices {
-  static async createBankAccount({ body }: BankAccountsCreateSchema, userId: string) {
+  static async createBankAccount(
+    { body }: BankAccountsCreateSchema,
+    userId: string,
+  ) {
     const findOrganizer = await this.findOrganizerByUserId(userId);
 
     return await prisma.organizerBankAccounts.create({
@@ -31,13 +34,15 @@ export class BankAccountsServices {
         deletedAt: null,
       },
       orderBy: {
-        createdAt: "desc",
+        createdAt: 'desc',
       },
     });
   }
 
   // rekening aktif dari EO pemilik event, ditampilkan ke customer saat checkout
-  static async getBankAccountsByEvent({ params }: BankAccountsGetByEventSchema) {
+  static async getBankAccountsByEvent({
+    params,
+  }: BankAccountsGetByEventSchema) {
     const findEventById = await prisma.events.findFirst({
       where: {
         id: params.eventId,
@@ -45,7 +50,7 @@ export class BankAccountsServices {
       },
     });
 
-    if (!findEventById) throw new AppError(404, "Event not found");
+    if (!findEventById) throw new AppError(404, 'Event not found');
 
     return await prisma.organizerBankAccounts.findMany({
       where: {
@@ -60,12 +65,15 @@ export class BankAccountsServices {
         accountHolder: true,
       },
       orderBy: {
-        createdAt: "desc",
+        createdAt: 'desc',
       },
     });
   }
 
-  static async updateBankAccount({ params, body }: BankAccountsUpdatedSchema, userId: string) {
+  static async updateBankAccount(
+    { params, body }: BankAccountsUpdatedSchema,
+    userId: string,
+  ) {
     const findOrganizer = await this.findOrganizerByUserId(userId);
 
     const findBankAccountById = await prisma.organizerBankAccounts.findFirst({
@@ -75,11 +83,11 @@ export class BankAccountsServices {
       },
     });
 
-    if (!findBankAccountById) throw new AppError(404, "Bank account not found");
+    if (!findBankAccountById) throw new AppError(404, 'Bank account not found');
 
     // EO cuma boleh ubah rekening miliknya sendiri
     if (findBankAccountById.organizerId !== findOrganizer.id)
-      throw new AppError(403, "You are not the owner of this bank account");
+      throw new AppError(403, 'You are not the owner of this bank account');
 
     return await prisma.organizerBankAccounts.update({
       where: { id: params.id },
@@ -95,7 +103,7 @@ export class BankAccountsServices {
       },
     });
 
-    if (!findOrganizer) throw new AppError(404, "Organizer profile not found");
+    if (!findOrganizer) throw new AppError(404, 'Organizer profile not found');
 
     return findOrganizer;
   }

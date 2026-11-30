@@ -1,7 +1,6 @@
-
 import { Router } from 'express';
 import { OrganizerBankAccountsController } from './organizer-bank-accounts.controller';
-import { authenticate, authorize } from '../../middleware/auths.middleware';
+import { authenticate, authorize } from '../../../middleware/auths.middleware';
 
 export const OrganizerBankAccountsRoute = Router();
 

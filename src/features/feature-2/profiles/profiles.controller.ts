@@ -4,8 +4,8 @@ import {
   patchCustomerProfileSchema,
   updateOrganizerProfileSchema,
   patchOrganizerProfileSchema,
-} from '../../validators/profiles.validator';
-import { validate } from '../../validators/validate';
+} from '../../../validators/profiles.validator';
+import { validate } from '../../../validators/validate';
 import { ProfilesService } from './profiles.service';
 
 export class ProfilesController {

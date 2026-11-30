@@ -1,12 +1,12 @@
-import { prisma } from '../../config/prisma-client.config';
-import { AppError } from '../../errors/app.error';
-import { cloudinaryUpload } from '../../lib/claudinary.lib';
+import { prisma } from '../../../config/prisma-client.config';
+import { AppError } from '../../../errors/app.error';
+import { cloudinaryUpload } from '../../../lib/claudinary.lib';
 import {
   UpdateCustomerProfileInput,
   PatchCustomerProfileInput,
   UpdateOrganizerProfileInput,
   PatchOrganizerProfileInput,
-} from '../../validators/profiles.validator';
+} from '../../../validators/profiles.validator';
 
 export class ProfilesService {
   // FEATURE 2 - NOMOR 2: Isi dan edit profil Customer
