@@ -125,16 +125,33 @@ export class ProfilesService {
 
   // FEATURE 2 - NOMOR 2: Ambil profil Customer
   static async getCustomerProfile(userId: string) {
-    const customerProfile = await prisma.customerProfiles.findUnique({
+    // 1. Pastikan akun Customer tersedia
+    const findUser = await prisma.users.findFirst({
       where: {
-        userId,
+        id: userId,
+        role: 'CUSTOMER',
+        deletedAt: null,
       },
     });
 
-    if (!customerProfile) {
-      throw new AppError(404, 'Customer profile not found');
+    if (!findUser) {
+      throw new AppError(404, 'Customer not found');
     }
 
+    // 2. Cari profil Customer
+    const customerProfile = await prisma.customerProfiles.findFirst({
+      where: {
+        userId,
+        deletedAt: null,
+      },
+    });
+
+    // 3. Customer baru yang belum mengisi profil
+    if (!customerProfile) {
+      return { customerProfile: null };
+    }
+
+    // 4. Hilangkan ID dari response
     const { id, userId: profileUserId, ...profileWithoutIds } = customerProfile;
 
     return { customerProfile: profileWithoutIds };

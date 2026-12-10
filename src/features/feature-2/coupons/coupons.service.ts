@@ -1,4 +1,3 @@
-
 import { prisma } from '../../../config/prisma-client.config';
 import { AppError } from '../../../errors/app.error';
 
@@ -16,9 +15,28 @@ export class CouponsService {
       throw new AppError(404, 'Customer not found');
     }
 
+    // ===== TAMBAHAN 1: NONAKTIFKAN COUPON KEDALUWARSA =====
+    const now = new Date();
+
+    await prisma.coupons.updateMany({
+      where: {
+        userId,
+        deletedAt: null,
+        isActive: true,
+        endAt: {
+          lte: now,
+        },
+      },
+      data: {
+        isActive: false,
+      },
+    });
+    // ===== AKHIR TAMBAHAN 1 =====
+
     const coupons = await prisma.coupons.findMany({
       where: {
         userId,
+        deletedAt: null,
       },
       orderBy: {
         startAt: 'desc',

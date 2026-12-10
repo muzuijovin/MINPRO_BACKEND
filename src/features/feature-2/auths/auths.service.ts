@@ -104,7 +104,7 @@ export class AuthsService {
           data: {
             userId: referrer.id,
             referredUserId: newUser.id,
-            pointsRemaining: 2500,
+            pointsRemaining: 10000,
             status: 'AVAILABLE',
             expiresAt,
           },
