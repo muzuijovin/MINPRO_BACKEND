@@ -1,4 +1,3 @@
-
 import { Request, Response } from "express";
 import { AppError } from "../../errors/app.error";
 import { validate } from "../../validators/validate";
@@ -108,6 +107,26 @@ export class TransactionsController {
       success: true,
       message: "upload payment proof successfully",
       data: uploadPaymentProof,
+    });
+  }
+
+  // FEATURE 1: Customer membatalkan pesanan
+  static async cancelTransaction(req: Request, res: Response) {
+    const { params } = validate(transactionsGetDetailSchema, {
+      params: req?.params,
+    });
+
+    const { payload } = res.locals;
+
+    const transaction = await TransactionsServices.cancelTransaction(
+      { params },
+      payload?.id,
+    );
+
+    res.status(200).json({
+      success: true,
+      message: "cancel transaction successfully",
+      data: transaction,
     });
   }
 

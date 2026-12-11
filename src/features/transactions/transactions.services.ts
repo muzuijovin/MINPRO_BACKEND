@@ -1,15 +1,15 @@
-import { randomUUID } from "crypto";
-import { prisma } from "../../config/prisma-client.config";
-import { AppError } from "../../errors/app.error";
-import { Prisma } from "../../generated/prisma/client";
-import { cloudinaryUpload } from "../../lib/claudinary.lib";
-import { NotificationsService as NotificationsServices } from "../feature-2/notifications/notifications.service";
+import { randomUUID } from 'crypto';
+import { prisma } from '../../config/prisma-client.config';
+import { AppError } from '../../errors/app.error';
+import { Prisma } from '../../generated/prisma/client';
+import { cloudinaryUpload } from '../../lib/claudinary.lib';
+import { NotificationsService as NotificationsServices } from '../feature-2/notifications/notifications.service';
 import {
   TransactionsCreateSchema,
   TransactionsGetDetailSchema,
   TransactionsGetSchema,
   TransactionsUploadProofSchema,
-} from "../../validatiors/transactions.validator";
+} from '../../validatiors/transactions.validator';
 
 const eventSelect = {
   id: true,
@@ -19,11 +19,14 @@ const eventSelect = {
   coverImageUrl: true,
   startsAt: true,
   endsAt: true,
+  organizer: {
+    select: {
+      organizationName: true,
+    },
+  },
 } satisfies Prisma.EventsSelect;
 
-type PrismaTx = Parameters<
-  Parameters<typeof prisma.$transaction>[0]
->[0];
+type PrismaTx = Parameters<Parameters<typeof prisma.$transaction>[0]>[0];
 
 type TransactionToRestore = {
   id: string;
@@ -65,7 +68,7 @@ export class TransactionsServices {
     });
 
     if (!findCustomerById) {
-      throw new AppError(404, "Customer not found");
+      throw new AppError(404, 'Customer not found');
     }
 
     const findEventById = await prisma.events.findFirst({
@@ -76,75 +79,58 @@ export class TransactionsServices {
     });
 
     if (!findEventById) {
-      throw new AppError(404, "Event not found");
+      throw new AppError(404, 'Event not found');
     }
 
-    const findActiveTransaction =
-      await prisma.transactions.findFirst({
-        where: {
-          customerId,
-          eventId: body.eventId,
-          deletedAt: null,
-          status: {
-            in: [
-              "WAITING_FOR_PAYMENT",
-              "WAITING_FOR_CONFIRMATION",
-              "PAID",
-            ],
-          },
+    const findActiveTransaction = await prisma.transactions.findFirst({
+      where: {
+        customerId,
+        eventId: body.eventId,
+        deletedAt: null,
+        status: {
+          in: ['WAITING_FOR_PAYMENT', 'WAITING_FOR_CONFIRMATION', 'PAID'],
         },
-      });
+      },
+    });
 
     if (findActiveTransaction) {
       throw new AppError(
         409,
-        "You already have an active transaction for this event",
+        'You already have an active transaction for this event',
       );
     }
 
-    if (
-      findEventById.startsAt &&
-      findEventById.startsAt <= now
-    ) {
-      throw new AppError(400, "Event has already started");
+    if (findEventById.startsAt && findEventById.startsAt <= now) {
+      throw new AppError(400, 'Event has already started');
     }
 
     if (findEventById.quota < body.quantity) {
-      throw new AppError(
-        400,
-        `Only ${findEventById.quota} seats left`,
-      );
+      throw new AppError(400, `Only ${findEventById.quota} seats left`);
     }
 
-    const isFreeEvent = findEventById.typePrice === "FREE";
+    const isFreeEvent = findEventById.typePrice === 'FREE';
 
     if (
       isFreeEvent &&
-      (body.eventVoucherId ||
-        body.userCouponId ||
-        body.pointUsed > 0)
+      (body.eventVoucherId || body.userCouponId || body.pointUsed > 0)
     ) {
       throw new AppError(
         400,
-        "Voucher, coupon and points cannot be used on a free event",
+        'Voucher, coupon and points cannot be used on a free event',
       );
     }
 
-    const findBankAccountById =
-      await prisma.organizerBankAccounts.findFirst({
-        where: {
-          id: body.bankAccountId,
-          organizerId: findEventById.organizerId,
-          isActive: true,
-          deletedAt: null,
-        },
-      });
+    const findBankAccountById = await prisma.organizerBankAccounts.findFirst({
+      where: {
+        id: body.bankAccountId,
+        organizerId: findEventById.organizerId,
+        isActive: true,
+        deletedAt: null,
+      },
+    });
 
     if (!findBankAccountById) {
-      throw new AppError(
-        404,
-        "Bank account not found for this event",
-      );
+      throw new AppError(404, 'Bank account not found for this event');
     }
 
     const ticketPrice = Number(findEventById.price);
@@ -153,60 +139,48 @@ export class TransactionsServices {
     let voucherDiscount = 0;
 
     if (body.eventVoucherId) {
-      const findVoucherById =
-        await prisma.eventVoucher.findFirst({
-          where: {
-            id: body.eventVoucherId,
-            eventId: body.eventId,
-            isActive: true,
-            deletedAt: null,
-            quota: { gt: 0 },
-            startAt: { lte: now },
-            endAt: { gte: now },
-          },
-        });
+      const findVoucherById = await prisma.eventVoucher.findFirst({
+        where: {
+          id: body.eventVoucherId,
+          eventId: body.eventId,
+          isActive: true,
+          deletedAt: null,
+          quota: { gt: 0 },
+          startAt: { lte: now },
+          endAt: { gte: now },
+        },
+      });
 
       if (!findVoucherById) {
-        throw new AppError(
-          400,
-          "Voucher is invalid or expired",
-        );
+        throw new AppError(400, 'Voucher is invalid or expired');
       }
 
       voucherDiscount = Math.floor(
-        (subtotal *
-          Number(findVoucherById.discountPercentage)) /
-          100,
+        (subtotal * Number(findVoucherById.discountPercentage)) / 100,
       );
     }
 
     let couponDiscount = 0;
 
     if (body.userCouponId) {
-      const findCouponById =
-        await prisma.coupons.findFirst({
-          where: {
-            id: body.userCouponId,
-            userId: customerId,
-            isActive: true,
-            deletedAt: null,
-            quota: { gt: 0 },
-            startAt: { lte: now },
-            endAt: { gte: now },
-          },
-        });
+      const findCouponById = await prisma.coupons.findFirst({
+        where: {
+          id: body.userCouponId,
+          userId: customerId,
+          isActive: true,
+          deletedAt: null,
+          quota: { gt: 0 },
+          startAt: { lte: now },
+          endAt: { gte: now },
+        },
+      });
 
       if (!findCouponById) {
-        throw new AppError(
-          400,
-          "Coupon is invalid or expired",
-        );
+        throw new AppError(400, 'Coupon is invalid or expired');
       }
 
       couponDiscount = Math.floor(
-        (subtotal *
-          Number(findCouponById.discountPercentage)) /
-          100,
+        (subtotal * Number(findCouponById.discountPercentage)) / 100,
       );
     }
 
@@ -223,8 +197,7 @@ export class TransactionsServices {
     }
 
     const pointDiscount = body.pointUsed;
-    const finalAmount =
-      amountAfterDiscount - pointDiscount;
+    const finalAmount = amountAfterDiscount - pointDiscount;
 
     const isPaid = finalAmount === 0;
 
@@ -242,59 +215,43 @@ export class TransactionsServices {
       });
 
       if (updateEventQuota.count === 0) {
-        throw new AppError(
-          400,
-          "Seats are no longer available",
-        );
+        throw new AppError(400, 'Seats are no longer available');
       }
 
       if (body.eventVoucherId) {
-        const updateVoucherQuota =
-          await tx.eventVoucher.updateMany({
-            where: {
-              id: body.eventVoucherId,
-              quota: { gt: 0 },
-            },
-            data: {
-              quota: { decrement: 1 },
-            },
-          });
+        const updateVoucherQuota = await tx.eventVoucher.updateMany({
+          where: {
+            id: body.eventVoucherId,
+            quota: { gt: 0 },
+          },
+          data: {
+            quota: { decrement: 1 },
+          },
+        });
 
         if (updateVoucherQuota.count === 0) {
-          throw new AppError(
-            400,
-            "Voucher quota has run out",
-          );
+          throw new AppError(400, 'Voucher quota has run out');
         }
       }
 
       if (body.userCouponId) {
-        const updateCouponQuota =
-          await tx.coupons.updateMany({
-            where: {
-              id: body.userCouponId,
-              quota: { gt: 0 },
-            },
-            data: {
-              quota: { decrement: 1 },
-            },
-          });
+        const updateCouponQuota = await tx.coupons.updateMany({
+          where: {
+            id: body.userCouponId,
+            quota: { gt: 0 },
+          },
+          data: {
+            quota: { decrement: 1 },
+          },
+        });
 
         if (updateCouponQuota.count === 0) {
-          throw new AppError(
-            400,
-            "Coupon quota has run out",
-          );
+          throw new AppError(400, 'Coupon quota has run out');
         }
       }
 
       if (body.pointUsed > 0) {
-        await this.usePoints(
-          tx,
-          customerId,
-          body.pointUsed,
-          now,
-        );
+        await this.usePoints(tx, customerId, body.pointUsed, now);
       }
 
       return await tx.transactions.create({
@@ -302,38 +259,27 @@ export class TransactionsServices {
           customerId,
           eventId: body.eventId,
           bankAccountId: body.bankAccountId,
-          eventVoucherId:
-            body.eventVoucherId ?? null,
-          userCouponId:
-            body.userCouponId ?? null,
+          eventVoucherId: body.eventVoucherId ?? null,
+          userCouponId: body.userCouponId ?? null,
           quantity: body.quantity,
           ticketPrice,
-          transactionCode:
-            this.generateTransactionCode(),
+          transactionCode: this.generateTransactionCode(),
           subtotal,
           voucherDiscount,
           couponDiscount,
           pointUsed: body.pointUsed,
           pointDiscount,
           finalAmount,
-          status: isPaid
-            ? "PAID"
-            : "WAITING_FOR_PAYMENT",
+          status: isPaid ? 'PAID' : 'WAITING_FOR_PAYMENT',
           paymentDeadline: isPaid
             ? null
-            : new Date(
-                now.getTime() +
-                  PAYMENT_DEADLINE_MINUTES * 60 * 1000,
-              ),
+            : new Date(now.getTime() + PAYMENT_DEADLINE_MINUTES * 60 * 1000),
           confirmedAt: isPaid ? now : null,
           tickets: isPaid
             ? {
-                create: Array.from(
-                  { length: body.quantity },
-                  () => ({
-                    issuedAt: now,
-                  }),
-                ),
+                create: Array.from({ length: body.quantity }, () => ({
+                  issuedAt: now,
+                })),
               }
             : undefined,
         },
@@ -349,8 +295,7 @@ export class TransactionsServices {
     { query }: TransactionsGetSchema,
     customerId: string,
   ) {
-    const offset =
-      (query.page - 1) * query.limit;
+    const offset = (query.page - 1) * query.limit;
 
     const where: Prisma.TransactionsWhereInput = {
       customerId,
@@ -370,48 +315,45 @@ export class TransactionsServices {
         {
           transactionCode: {
             contains: query.search,
-            mode: "insensitive",
+            mode: 'insensitive',
           },
         },
         {
           events: {
             title: {
               contains: query.search,
-              mode: "insensitive",
+              mode: 'insensitive',
             },
           },
         },
       ];
     }
 
-    const [transactions, totalTransactions] =
-      await Promise.all([
-        prisma.transactions.findMany({
-          where,
-          take: query.limit,
-          skip: offset,
-          include: {
-            events: {
-              select: eventSelect,
-            },
-            _count: {
-              select: {
-                tickets: true,
-              },
+    const [transactions, totalTransactions] = await Promise.all([
+      prisma.transactions.findMany({
+        where,
+        take: query.limit,
+        skip: offset,
+        include: {
+          events: {
+            select: eventSelect,
+          },
+          _count: {
+            select: {
+              tickets: true,
             },
           },
-          orderBy: {
-            [query.sortBy]: query.order,
-          },
-        }),
-        prisma.transactions.count({
-          where,
-        }),
-      ]);
+        },
+        orderBy: {
+          [query.sortBy]: query.order,
+        },
+      }),
+      prisma.transactions.count({
+        where,
+      }),
+    ]);
 
-    const totalPage = Math.ceil(
-      totalTransactions / query.limit,
-    );
+    const totalPage = Math.ceil(totalTransactions / query.limit);
 
     return {
       page: query.page,
@@ -427,62 +369,58 @@ export class TransactionsServices {
     { params }: TransactionsGetDetailSchema,
     customerId: string,
   ) {
-    const transaction =
-      await prisma.transactions.findFirst({
-        where: {
-          id: params.id,
-          customerId,
-          deletedAt: null,
+    const transaction = await prisma.transactions.findFirst({
+      where: {
+        id: params.id,
+        customerId,
+        deletedAt: null,
+      },
+      include: {
+        events: {
+          select: eventSelect,
         },
-        include: {
-          events: {
-            select: eventSelect,
-          },
-          bankEo: {
-            select: {
-              bankName: true,
-              accountNumber: true,
-              accountHolder: true,
-            },
-          },
-          eventVoucher: {
-            select: {
-              code: true,
-              discountPercentage: true,
-            },
-          },
-          coupons: {
-            select: {
-              code: true,
-              discountPercentage: true,
-            },
-          },
-          paymentProofs: {
-            where: {
-              deletedAt: null,
-            },
-            orderBy: {
-              uploadedAt: "desc",
-            },
-          },
-          tickets: {
-            where: {
-              deletedAt: null,
-            },
-            select: {
-              id: true,
-              status: true,
-              issuedAt: true,
-            },
+        bankEo: {
+          select: {
+            bankName: true,
+            accountNumber: true,
+            accountHolder: true,
           },
         },
-      });
+        eventVoucher: {
+          select: {
+            code: true,
+            discountPercentage: true,
+          },
+        },
+        coupons: {
+          select: {
+            code: true,
+            discountPercentage: true,
+          },
+        },
+        paymentProofs: {
+          where: {
+            deletedAt: null,
+          },
+          orderBy: {
+            uploadedAt: 'desc',
+          },
+        },
+        tickets: {
+          where: {
+            deletedAt: null,
+          },
+          select: {
+            id: true,
+            status: true,
+            issuedAt: true,
+          },
+        },
+      },
+    });
 
     if (!transaction) {
-      throw new AppError(
-        404,
-        "Transaction not found",
-      );
+      throw new AppError(404, 'Transaction not found');
     }
 
     return transaction;
@@ -495,53 +433,38 @@ export class TransactionsServices {
     customerId: string,
   ) {
     if (!file) {
-      throw new AppError(
-        422,
-        "Payment proof is required",
-      );
+      throw new AppError(422, 'Payment proof is required');
     }
 
     const now = new Date();
 
-    const findTransactionById =
-      await prisma.transactions.findFirst({
-        where: {
-          id: params.id,
-          deletedAt: null,
-        },
-        include: {
-          events: {
-            include: {
-              organizer: {
-                select: {
-                  userId: true,
-                },
+    const findTransactionById = await prisma.transactions.findFirst({
+      where: {
+        id: params.id,
+        deletedAt: null,
+      },
+      include: {
+        events: {
+          include: {
+            organizer: {
+              select: {
+                userId: true,
               },
             },
           },
         },
-      });
+      },
+    });
 
     if (!findTransactionById) {
-      throw new AppError(
-        404,
-        "Transaction not found",
-      );
+      throw new AppError(404, 'Transaction not found');
     }
 
-    if (
-      findTransactionById.customerId !== customerId
-    ) {
-      throw new AppError(
-        403,
-        "You are not the owner of this transaction",
-      );
+    if (findTransactionById.customerId !== customerId) {
+      throw new AppError(403, 'You are not the owner of this transaction');
     }
 
-    if (
-      findTransactionById.status !==
-      "WAITING_FOR_PAYMENT"
-    ) {
+    if (findTransactionById.status !== 'WAITING_FOR_PAYMENT') {
       throw new AppError(
         400,
         `Cannot upload payment proof, transaction status is ${findTransactionById.status}`,
@@ -552,42 +475,28 @@ export class TransactionsServices {
       findTransactionById.paymentDeadline &&
       findTransactionById.paymentDeadline < now
     ) {
-      throw new AppError(
-        400,
-        "Payment deadline has passed",
-      );
+      throw new AppError(400, 'Payment deadline has passed');
     }
 
-    const storagePath = await cloudinaryUpload(
-      file.buffer,
-    );
+    const storagePath = await cloudinaryUpload(file.buffer);
 
     return await prisma.$transaction(async (tx) => {
-      const updateTransaction =
-        await tx.transactions.updateMany({
-          where: {
-            id: params.id,
-            status: "WAITING_FOR_PAYMENT",
-          },
-          data: {
-            status: "WAITING_FOR_CONFIRMATION",
-            submittedProofAt: now,
-            confirmationDeadline: new Date(
-              now.getTime() +
-                CONFIRMATION_DEADLINE_DAYS *
-                  24 *
-                  60 *
-                  60 *
-                  1000,
-            ),
-          },
-        });
+      const updateTransaction = await tx.transactions.updateMany({
+        where: {
+          id: params.id,
+          status: 'WAITING_FOR_PAYMENT',
+        },
+        data: {
+          status: 'WAITING_FOR_CONFIRMATION',
+          submittedProofAt: now,
+          confirmationDeadline: new Date(
+            now.getTime() + CONFIRMATION_DEADLINE_DAYS * 24 * 60 * 60 * 1000,
+          ),
+        },
+      });
 
       if (updateTransaction.count === 0) {
-        throw new AppError(
-          400,
-          "Transaction status has changed",
-        );
+        throw new AppError(400, 'Transaction status has changed');
       }
 
       await tx.paymentProofs.create({
@@ -595,25 +504,19 @@ export class TransactionsServices {
           transactionId: params.id,
           storagePath: `${storagePath}`,
           uploadedAt: now,
-          reviewedBy:
-            findTransactionById.events.organizer.userId,
+          reviewedBy: findTransactionById.events.organizer.userId,
         },
       });
 
-      await NotificationsServices.createNotifications(
-        tx,
-        [
-          {
-            userId:
-              findTransactionById.events.organizer
-                .userId,
-            transactionId: params.id,
-            type: "PAYMENT_PROOF_UPLOADED",
-            title: "New payment proof",
-            message: `Transaction ${findTransactionById.transactionCode} for "${findTransactionById.events.title}" is waiting for your confirmation.`,
-          },
-        ],
-      );
+      await NotificationsServices.createNotifications(tx, [
+        {
+          userId: findTransactionById.events.organizer.userId,
+          transactionId: params.id,
+          type: 'PAYMENT_PROOF_UPLOADED',
+          title: 'New payment proof',
+          message: `Transaction ${findTransactionById.transactionCode} for "${findTransactionById.events.title}" is waiting for your confirmation.`,
+        },
+      ]);
 
       return await tx.transactions.findUnique({
         where: {
@@ -624,6 +527,62 @@ export class TransactionsServices {
         },
       });
     });
+  }
+
+  // FEATURE 1: Customer membatalkan pesanan
+  static async cancelTransaction(
+    { params }: TransactionsGetDetailSchema,
+    customerId: string,
+  ) {
+    const now = new Date();
+
+    const transaction = await prisma.transactions.findFirst({
+      where: {
+        id: params.id,
+        customerId,
+        deletedAt: null,
+      },
+      include: {
+        events: {
+          select: {
+            title: true,
+            organizer: {
+              select: {
+                userId: true,
+              },
+            },
+          },
+        },
+      },
+    });
+
+    if (!transaction) {
+      throw new AppError(404, 'Transaction not found');
+    }
+
+    if (transaction.status !== 'WAITING_FOR_PAYMENT') {
+      throw new AppError(
+        400,
+        'Only transactions waiting for payment can be cancelled',
+      );
+    }
+
+    if (!transaction.paymentDeadline || transaction.paymentDeadline <= now) {
+      throw new AppError(400, 'Payment deadline has passed');
+    }
+
+    const isCancelled = await this.closeTransaction(
+      transaction,
+      'WAITING_FOR_PAYMENT',
+      'CANCELLED',
+      now,
+    );
+
+    if (!isCancelled) {
+      throw new AppError(409, 'Transaction status has changed');
+    }
+
+    return await this.getTransactionDetail({ params }, customerId);
   }
 
   // FEATURE 1: Scheduler transaksi kedaluwarsa
@@ -643,40 +602,37 @@ export class TransactionsServices {
       },
     };
 
-    const overduePayments =
-      await prisma.transactions.findMany({
-        where: {
-          status: "WAITING_FOR_PAYMENT",
-          paymentDeadline: {
-            lt: now,
-          },
-          deletedAt: null,
+    const overduePayments = await prisma.transactions.findMany({
+      where: {
+        status: 'WAITING_FOR_PAYMENT',
+        paymentDeadline: {
+          lt: now,
         },
-        include: includeEvent,
-      });
+        deletedAt: null,
+      },
+      include: includeEvent,
+    });
 
-    const overdueConfirmations =
-      await prisma.transactions.findMany({
-        where: {
-          status: "WAITING_FOR_CONFIRMATION",
-          confirmationDeadline: {
-            lt: now,
-          },
-          deletedAt: null,
+    const overdueConfirmations = await prisma.transactions.findMany({
+      where: {
+        status: 'WAITING_FOR_CONFIRMATION',
+        confirmationDeadline: {
+          lt: now,
         },
-        include: includeEvent,
-      });
+        deletedAt: null,
+      },
+      include: includeEvent,
+    });
 
     let expired = 0;
 
     for (const transaction of overduePayments) {
-      const isUpdated =
-        await this.closeTransaction(
-          transaction,
-          "WAITING_FOR_PAYMENT",
-          "EXPIRED",
-          now,
-        );
+      const isUpdated = await this.closeTransaction(
+        transaction,
+        'WAITING_FOR_PAYMENT',
+        'EXPIRED',
+        now,
+      );
 
       if (isUpdated) {
         expired++;
@@ -686,13 +642,12 @@ export class TransactionsServices {
     let cancelled = 0;
 
     for (const transaction of overdueConfirmations) {
-      const isUpdated =
-        await this.closeTransaction(
-          transaction,
-          "WAITING_FOR_CONFIRMATION",
-          "CANCELLED",
-          now,
-        );
+      const isUpdated = await this.closeTransaction(
+        transaction,
+        'WAITING_FOR_CONFIRMATION',
+        'CANCELLED',
+        now,
+      );
 
       if (isUpdated) {
         cancelled++;
@@ -705,84 +660,100 @@ export class TransactionsServices {
     };
   }
 
-  // FEATURE 1: Menutup transaksi otomatis
+  // FEATURE 1: Menutup transaksi otomatis dan manual
   private static async closeTransaction(
     transaction: TransactionToClose,
-    fromStatus:
-      | "WAITING_FOR_PAYMENT"
-      | "WAITING_FOR_CONFIRMATION",
-    toStatus:
-      | "EXPIRED"
-      | "CANCELLED",
+    fromStatus: 'WAITING_FOR_PAYMENT' | 'WAITING_FOR_CONFIRMATION',
+    toStatus: 'EXPIRED' | 'CANCELLED',
     now: Date,
   ) {
+    const isCustomerCancellation =
+      fromStatus === 'WAITING_FOR_PAYMENT' && toStatus === 'CANCELLED';
+
     return await prisma.$transaction(async (tx) => {
-      const updateTransaction =
-        await tx.transactions.updateMany({
-          where: {
-            id: transaction.id,
-            status: fromStatus,
-          },
-          data:
-            toStatus === "EXPIRED"
-              ? {
-                  status: "EXPIRED",
-                  expiredAt: now,
-                }
-              : {
-                  status: "CANCELLED",
-                  cancelledAt: now,
+      const updateTransaction = await tx.transactions.updateMany({
+        where: {
+          id: transaction.id,
+          customerId: transaction.customerId,
+          deletedAt: null,
+          status: fromStatus,
+          ...(isCustomerCancellation
+            ? {
+                paymentDeadline: {
+                  gt: now,
                 },
-        });
+              }
+            : {}),
+        },
+        data:
+          toStatus === 'EXPIRED'
+            ? {
+                status: 'EXPIRED',
+                expiredAt: now,
+              }
+            : {
+                status: 'CANCELLED',
+                cancelledAt: now,
+              },
+      });
 
       if (updateTransaction.count === 0) {
         return false;
       }
 
-      await this.restoreTransactionResources(
-        tx,
-        transaction,
-        now,
-      );
+      await this.restoreTransactionResources(tx, transaction, now);
 
-      const {
-        transactionCode,
-        events,
-      } = transaction;
+      const { transactionCode, events } = transaction;
 
-      if (toStatus === "EXPIRED") {
-        await NotificationsServices.createNotifications(
-          tx,
-          [
-            {
-              userId: transaction.customerId,
-              transactionId: transaction.id,
-              type: "TRANSACTION_EXPIRED",
-              title: "Transaction expired",
-              message: `Your transaction for "${events.title}" (${transactionCode}) expired because no payment proof was uploaded within 10 minutes.`,
-            },
-          ],
-        );
+      // Pembatalan manual oleh Customer
+      if (isCustomerCancellation) {
+        await NotificationsServices.createNotifications(tx, [
+          {
+            userId: transaction.customerId,
+            transactionId: transaction.id,
+            type: 'TRANSACTION_CANCELLED',
+            title: 'Transaction cancelled',
+            message: `You cancelled your transaction for "${events.title}" (${transactionCode}). Your seats, voucher, coupon and points have been returned.`,
+          },
+          {
+            userId: events.organizer.userId,
+            transactionId: transaction.id,
+            type: 'TRANSACTION_CANCELLED',
+            title: 'Transaction cancelled by customer',
+            message: `Transaction ${transactionCode} for "${events.title}" was cancelled by the customer.`,
+          },
+        ]);
+
+        // Transaksi kedaluwarsa karena Customer belum membayar
+      } else if (toStatus === 'EXPIRED') {
+        await NotificationsServices.createNotifications(tx, [
+          {
+            userId: transaction.customerId,
+            transactionId: transaction.id,
+            type: 'TRANSACTION_EXPIRED',
+            title: 'Transaction expired',
+            message: `Your transaction for "${events.title}" (${transactionCode}) expired because no payment proof was uploaded within 10 minutes.`,
+          },
+        ]);
+
+        // Pembatalan otomatis karena Organizer tidak merespons
       } else {
-        await NotificationsServices.createNotifications(
-          tx,
-          [
-            {
-              userId: transaction.customerId,
-              transactionId: transaction.id,
-              type: "TRANSACTION_CANCELLED",
-              title: "Transaction cancelled",
-              message: `Your transaction for "${events.title}" (${transactionCode}) was cancelled because the organizer did not confirm it within 3 days. Your seats, voucher, coupon and points have been returned.`,
-            },
-            {
-              userId: events.organizer.userId,
-              transactionId: transaction.id,
-              type: "TRANSACTION_CANCELLED",
-              title: "Transaction cancelled",
-              message: `Transaction ${transactionCode} for "${events.title}" was cancelled automatically because it was not confirmed within 3 days.`,
-            },
-          ],
-        );
+        await NotificationsServices.createNotifications(tx, [
+          {
+            userId: transaction.customerId,
+            transactionId: transaction.id,
+            type: 'TRANSACTION_CANCELLED',
+            title: 'Transaction cancelled',
+            message: `Your transaction for "${events.title}" (${transactionCode}) was cancelled because the organizer did not confirm it within 3 days. Your seats, voucher, coupon and points have been returned.`,
+          },
+          {
+            userId: events.organizer.userId,
+            transactionId: transaction.id,
+            type: 'TRANSACTION_CANCELLED',
+            title: 'Transaction cancelled',
+            message: `Transaction ${transactionCode} for "${events.title}" was cancelled automatically because it was not confirmed within 3 days.`,
+          },
+        ]);
       }
 
       return true;
@@ -835,10 +806,7 @@ export class TransactionsServices {
     if (transaction.pointUsed > 0) {
       const expiresAt = new Date(now);
 
-      expiresAt.setMonth(
-        expiresAt.getMonth() +
-          REFUNDED_POINTS_EXPIRY_MONTHS,
-      );
+      expiresAt.setMonth(expiresAt.getMonth() + REFUNDED_POINTS_EXPIRY_MONTHS);
 
       await tx.pointLots.create({
         data: {
@@ -872,10 +840,7 @@ export class TransactionsServices {
       where: {
         userId: customerId,
         status: {
-          in: [
-            "AVAILABLE",
-            "PARTIALLY_USED",
-          ],
+          in: ['AVAILABLE', 'PARTIALLY_USED'],
         },
         pointsRemaining: {
           gt: 0,
@@ -886,13 +851,12 @@ export class TransactionsServices {
         deletedAt: null,
       },
       orderBy: {
-        expiresAt: "asc",
+        expiresAt: 'asc',
       },
     });
 
     const availablePoints = pointLots.reduce(
-      (total, lot) =>
-        total + lot.pointsRemaining,
+      (total, lot) => total + lot.pointsRemaining,
       0,
     );
 
@@ -910,33 +874,25 @@ export class TransactionsServices {
         break;
       }
 
-      const deduct = Math.min(
-        lot.pointsRemaining,
-        remaining,
-      );
+      const deduct = Math.min(lot.pointsRemaining, remaining);
 
-      const pointsRemaining =
-        lot.pointsRemaining - deduct;
+      const pointsRemaining = lot.pointsRemaining - deduct;
 
-      const updatePointLot =
-        await tx.pointLots.updateMany({
-          where: {
-            id: lot.id,
-            pointsRemaining: lot.pointsRemaining,
-          },
-          data: {
-            pointsRemaining,
-            status:
-              pointsRemaining === 0
-                ? "FULLY_USED"
-                : "PARTIALLY_USED",
-          },
-        });
+      const updatePointLot = await tx.pointLots.updateMany({
+        where: {
+          id: lot.id,
+          pointsRemaining: lot.pointsRemaining,
+        },
+        data: {
+          pointsRemaining,
+          status: pointsRemaining === 0 ? 'FULLY_USED' : 'PARTIALLY_USED',
+        },
+      });
 
       if (updatePointLot.count === 0) {
         throw new AppError(
           409,
-          "Your points have just been used in another checkout, please try again",
+          'Your points have just been used in another checkout, please try again',
         );
       }
 
@@ -957,8 +913,6 @@ export class TransactionsServices {
 
   // FEATURE 1: Generate kode transaksi
   private static generateTransactionCode() {
-    return `TRX-${Date.now()}-${randomUUID()
-      .slice(0, 6)
-      .toUpperCase()}`;
+    return `TRX-${Date.now()}-${randomUUID().slice(0, 6).toUpperCase()}`;
   }
 }

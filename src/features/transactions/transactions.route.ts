@@ -45,3 +45,11 @@ TransactionsRoute.patch(
   ]),
   TransactionsController.uploadPaymentProof,
 );
+
+// FEATURE 1: Customer membatalkan pesanan
+TransactionsRoute.patch(
+  '/:id/cancel',
+  authenticate,
+  authorize(['CUSTOMER']),
+  TransactionsController.cancelTransaction,
+);
